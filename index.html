@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clubion</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex justify-center">
+  <div class="w-full max-w-md px-4 py-6 font-sans">
+    <!-- Home Screen -->
+    <section id="home-screen" class="screen flex flex-col items-center text-center gap-6">
+      <div class="mt-8">
+        <h1 class="text-4xl font-bold text-gray-900 tracking-tight">CLUBION</h1>
+        <p class="text-lg text-gray-600 mt-2">Adiviná el jugador por su trayectoria</p>
+      </div>
+      <button id="home-play-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">JUGAR</button>
+    </section>
+
+    <!-- Onboarding Screen -->
+    <section id="onboarding-screen" class="screen hidden flex flex-col gap-6">
+      <div class="bg-white shadow rounded-xl p-5 mt-4">
+        <h2 class="text-2xl font-bold text-gray-900 mb-3">Cómo jugar</h2>
+        <p class="text-gray-700 text-base">Adiviná el futbolista con pistas de su carrera.</p>
+        <ul class="text-gray-700 text-base list-disc pl-5 mt-3 space-y-1">
+          <li>Tenés 5 vidas.</li>
+          <li>La primera pista es gratis (orden cronológico + años).</li>
+          <li>Cada pista extra y cada error te quitan 1 vida.</li>
+          <li>Con 1 vida, solo podés arriesgar.</li>
+        </ul>
+      </div>
+      <button id="start-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Empezar</button>
+    </section>
+
+    <!-- Game Screen -->
+    <section id="game-screen" class="screen hidden flex flex-col gap-4">
+      <div class="flex items-center justify-between mt-2">
+        <h3 class="text-xl font-bold text-gray-900">Clubion</h3>
+        <div id="lives-display" class="text-xl"></div>
+      </div>
+
+      <div id="hint-warning" class="hidden text-sm text-yellow-700 bg-yellow-100 border border-yellow-200 rounded-lg p-3"></div>
+
+      <div id="clubs-container" class="flex flex-col gap-3"></div>
+
+      <div class="bg-white shadow rounded-xl p-4 flex flex-col gap-3">
+        <label for="guess-input" class="text-gray-700 text-sm">Escribí el nombre del jugador</label>
+        <input id="guess-input" type="text" class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="Ej: Lionel Messi">
+        <button id="guess-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Arriesgar</button>
+        <button id="hint-btn" class="w-full bg-white text-green-700 border border-green-600 rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-50">Pedir pista (-1 vida)</button>
+        <p id="next-hint-label" class="text-center text-sm text-gray-700"></p>
+        <p id="status-text" class="text-center text-sm text-gray-600"></p>
+        <ul id="hint-log" class="text-sm text-gray-700 space-y-1"></ul>
+      </div>
+    </section>
+
+    <!-- Win Screen -->
+    <section id="win-screen" class="screen hidden flex flex-col gap-4 text-center">
+      <div class="bg-white shadow rounded-xl p-5 mt-4 flex flex-col gap-3 items-center">
+        <h2 class="text-3xl font-bold text-green-700">¡Correcto!</h2>
+        <img id="win-player-img" src="" alt="Jugador" class="w-40 h-40 object-cover rounded-full border-4 border-green-200 shadow">
+        <p id="win-summary" class="text-gray-800 text-lg"></p>
+        <button id="play-again-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Jugar otra</button>
+        <button id="toggle-career-btn" class="w-full bg-white text-green-700 border border-green-600 rounded-xl py-2 text-base font-semibold shadow hover:bg-green-50">Ver trayectoria completa</button>
+        <div id="full-career" class="hidden w-full text-left">
+          <h3 class="text-lg font-semibold text-gray-800 mb-2">Trayectoria</h3>
+          <ul id="career-list" class="space-y-2"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lose Screen -->
+    <section id="lose-screen" class="screen hidden flex flex-col gap-4 text-center">
+      <div class="bg-white shadow rounded-xl p-5 mt-4 flex flex-col gap-3 items-center">
+        <h2 class="text-3xl font-bold text-red-600">Se te escapó…</h2>
+        <img id="lose-player-img" src="" alt="Jugador" class="w-40 h-40 object-cover rounded-full border-4 border-red-200 shadow">
+        <p id="lose-summary" class="text-gray-800 text-lg"></p>
+        <p id="lose-extra" class="text-gray-600 text-sm"></p>
+        <button id="retry-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Reintentar</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const currentPlayer = {
+      id: 1,
+      full_name: "Oscar Ruggeri",
+      display_name: "Oscar Ruggeri",
+      image_url: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Ruggeri_debut_boca.jpg/250px-Ruggeri_debut_boca.jpg",
+      nationality: "Argentina",
+      national_team: "Argentina",
+      titles: ["Copa del Mundo 1986", "Copa América 1993", "Copa Libertadores"],
+      nickname: "Cabezón",
+      facts: ["Jugó en Boca y River antes de ir a Europa", "Ganó títulos con clubes y selección"],
+      clubs: [
+        { name: "Boca Juniors", country: "Argentina", start_year: 1980, end_year: 1984 },
+        { name: "River Plate", country: "Argentina", start_year: 1985, end_year: 1988 },
+        { name: "Logroñés", country: "España", start_year: 1988, end_year: 1989 },
+        { name: "Real Madrid", country: "España", start_year: 1989, end_year: 1990 },
+        { name: "Vélez Sarsfield", country: "Argentina", start_year: 1990, end_year: 1992 },
+        { name: "América", country: "México", start_year: 1993, end_year: 1993 },
+        { name: "San Lorenzo", country: "Argentina", start_year: 1994, end_year: 1997 },
+        { name: "Lanús", country: "Argentina", start_year: 1997, end_year: 1997 }
+      ]
+    };
+
+    const hintsConfig = [
+      { id: "order", title: "Orden cronológico de clubes (muestra años)", cost: 0 },
+      { id: "nationality", title: "Nacionalidad del jugador", cost: 1 },
+      { id: "national_team", title: "Selección nacional", cost: 1 },
+      { id: "title", title: "Título o campeonato ganado", cost: 1 },
+      { id: "nickname", title: "Apodo del jugador", cost: 1 },
+      { id: "fact", title: "Dato de color", cost: 1 }
+    ];
+
+    const gameState = {
+      lives: 5,
+      hintsUsed: 0,
+      hasFinished: false,
+      revealedOrder: false,
+      revealedYears: false,
+      revealedNationality: false,
+      revealedNationalTeam: false,
+      revealedTitle: false,
+      revealedNickname: false,
+      revealedFact: false,
+      displayClubs: [],
+      nextHintIndex: 0,
+      hintLog: []
+    };
+
+    function shuffle(array) {
+      const arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function resetGameState() {
+      gameState.lives = 5;
+      gameState.hintsUsed = 0;
+      gameState.hasFinished = false;
+      gameState.revealedOrder = false;
+      gameState.revealedYears = false;
+      gameState.revealedNationality = false;
+      gameState.revealedNationalTeam = false;
+      gameState.revealedTitle = false;
+      gameState.revealedNickname = false;
+      gameState.revealedFact = false;
+      gameState.displayClubs = shuffle(currentPlayer.clubs);
+      gameState.nextHintIndex = 0;
+      gameState.hintLog = [];
+      $('#guess-input').val('');
+      $('#status-text').text('');
+      $('#hint-warning').addClass('hidden').text('');
+      $('#hint-btn').prop('disabled', false).removeClass('opacity-50 cursor-not-allowed');
+      $('#hint-log').empty();
+    }
+
+    function showScreen(selector) {
+      $('.screen').addClass('hidden');
+      $(selector).removeClass('hidden');
+    }
+
+    function updateLivesDisplay() {
+      const hearts = '💚'.repeat(gameState.lives);
+      $('#lives-display').text(hearts + ' (' + gameState.lives + ')');
+    }
+
+    function renderClubList() {
+      const container = $('#clubs-container');
+      container.empty();
+      gameState.displayClubs.forEach(function(club, index) {
+        const orderBadge = gameState.revealedOrder ? '<span class="text-[11px] text-gray-600 bg-gray-100 rounded-full px-2 py-0.5">#' + (index + 1) + '</span>' : '';
+        const yearsText = gameState.revealedYears ? (club.start_year + '–' + club.end_year) : 'Años: ???';
+        const row = $(
+          '<div class="flex items-center justify-between py-2 border-b border-gray-200 last:border-b-0">' +
+            '<div class="flex items-center gap-2">' +
+              orderBadge +
+              '<div>' +
+                '<p class="text-sm font-semibold text-gray-900">' + club.name + '</p>' +
+                '<p class="text-xs text-gray-500">' + yearsText + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<span class="text-[11px] text-gray-600 px-2 py-0.5 bg-gray-100 rounded-full">' + club.country + '</span>' +
+          '</div>'
+        );
+        container.append(row);
+      });
+    }
+
+    function renderHintLog() {
+      const list = $('#hint-log');
+      list.empty();
+      gameState.hintLog.forEach(function(entry) {
+        list.append('<li>• ' + entry + '</li>');
+      });
+    }
+
+    function updateHintButton() {
+      const outOfHints = gameState.nextHintIndex >= hintsConfig.length;
+      const mustStop = gameState.lives <= 1 && hintsConfig[gameState.nextHintIndex]?.cost > 0;
+      const shouldDisable = outOfHints || mustStop;
+      $('#hint-btn').prop('disabled', shouldDisable);
+      $('#hint-btn').toggleClass('opacity-50 cursor-not-allowed', shouldDisable);
+      if (outOfHints) {
+        $('#status-text').text('No hay más pistas disponibles.');
+      }
+    }
+
+    function updateNextHintLabel() {
+      if (gameState.nextHintIndex >= hintsConfig.length) {
+        $('#next-hint-label').text('No quedan más pistas.');
+        return;
+      }
+      const hint = hintsConfig[gameState.nextHintIndex];
+      const costText = hint.cost === 0 ? 'Gratis' : '-1 vida';
+      $('#next-hint-label').text('Próxima pista: ' + hint.title + ' (' + costText + ')');
+    }
+
+    function applyOneLifeRule() {
+      if (gameState.lives <= 1) {
+        $('#hint-btn').prop('disabled', true).addClass('opacity-50 cursor-not-allowed');
+        $('#hint-warning').removeClass('hidden').text('Con una vida solo podés arriesgar.');
+      } else {
+        $('#hint-warning').addClass('hidden').text('');
+      }
+    }
+
+    function renderGameScreen() {
+      showScreen('#game-screen');
+      updateLivesDisplay();
+      renderClubList();
+      renderHintLog();
+      applyOneLifeRule();
+      updateHintButton();
+      updateNextHintLabel();
+      $('#guess-input').focus();
+    }
+
+    function normalizeName(name) {
+      return name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, ' ');
+    }
+
+    function handleGuess() {
+      if (gameState.hasFinished) return;
+      const guess = $('#guess-input').val();
+      if (!guess.trim()) {
+        $('#status-text').text('Escribí un nombre antes de arriesgar.');
+        return;
+      }
+      const normalizedGuess = normalizeName(guess);
+      const normalizedAnswer = normalizeName(currentPlayer.display_name);
+
+      if (normalizedGuess === normalizedAnswer) {
+        gameState.hasFinished = true;
+        renderWinScreen();
+        return;
+      }
+
+      gameState.lives -= 1;
+      updateLivesDisplay();
+      if (gameState.lives <= 0) {
+        gameState.hasFinished = true;
+        renderLoseScreen();
+        return;
+      }
+      applyOneLifeRule();
+      updateHintButton();
+      $('#status-text').text('No es correcto, probá otra vez.');
+    }
+
+    function revealOrderHint() {
+      const ordered = currentPlayer.clubs.slice().sort(function(a, b) {
+        return (a.start_year || 0) - (b.start_year || 0);
+      });
+      gameState.displayClubs = ordered;
+      gameState.revealedOrder = true;
+      gameState.revealedYears = true;
+      gameState.hintLog.push('Clubes ordenados cronológicamente y años revelados.');
+    }
+
+    function applyHint(index, chargeLife) {
+      const hint = hintsConfig[index];
+      if (!hint) return;
+      if (chargeLife && hint.cost > 0) {
+        gameState.lives -= 1;
+      }
+      let message = '';
+      switch (hint.id) {
+        case 'order':
+          revealOrderHint();
+          message = 'Orden cronológico aplicado.';
+          break;
+        case 'nationality':
+          gameState.revealedNationality = true;
+          message = 'Nacionalidad: ' + currentPlayer.nationality;
+          break;
+        case 'national_team':
+          gameState.revealedNationalTeam = true;
+          message = 'Selección: ' + (currentPlayer.national_team || 'Sin datos');
+          break;
+        case 'title': {
+          const titles = currentPlayer.titles || [];
+          const val = titles.length ? titles[Math.floor(Math.random() * titles.length)] : 'Sin títulos cargados';
+          gameState.revealedTitle = true;
+          message = 'Título: ' + val;
+          break;
+        }
+        case 'nickname':
+          gameState.revealedNickname = true;
+          message = 'Apodo: ' + (currentPlayer.nickname || 'Sin apodo');
+          break;
+        case 'fact': {
+          const facts = currentPlayer.facts || [];
+          const val = facts.length ? facts[Math.floor(Math.random() * facts.length)] : 'Sin datos de color';
+          gameState.revealedFact = true;
+          message = 'Dato: ' + val;
+          break;
+        }
+      }
+      if (message) {
+        gameState.hintLog.push(message);
+      }
+      gameState.hintsUsed += 1;
+      gameState.nextHintIndex = index + 1;
+      updateLivesDisplay();
+      renderClubList();
+      renderHintLog();
+    }
+
+    function revealNextHint() {
+      if (gameState.hasFinished) return;
+      if (gameState.nextHintIndex >= hintsConfig.length) {
+        updateHintButton();
+        return;
+      }
+      const nextHint = hintsConfig[gameState.nextHintIndex];
+      if (gameState.lives <= 1 && nextHint.cost > 0) {
+        applyOneLifeRule();
+        return;
+      }
+      applyHint(gameState.nextHintIndex, true);
+      if (gameState.lives <= 0) {
+        gameState.hasFinished = true;
+        renderLoseScreen();
+        return;
+      }
+      applyOneLifeRule();
+      updateHintButton();
+      updateNextHintLabel();
+      $('#status-text').text('Pista revelada: ' + hintsConfig[gameState.nextHintIndex - 1].title);
+    }
+
+    function renderWinScreen() {
+      $('#win-player-img').attr('src', currentPlayer.image_url);
+      $('#win-summary').text('Ganaste con ' + gameState.lives + ' vidas y ' + gameState.hintsUsed + ' pistas.');
+      $('#full-career').addClass('hidden');
+      $('#toggle-career-btn').text('Ver trayectoria completa');
+      const list = $('#career-list');
+      list.empty();
+      currentPlayer.clubs.forEach(function(club) {
+        const item = $('<li class="bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm text-gray-700"></li>');
+        item.text(club.name + ' · ' + club.country + ' · ' + club.start_year + '–' + club.end_year);
+        list.append(item);
+      });
+      showScreen('#win-screen');
+    }
+
+    function renderLoseScreen() {
+      $('#lose-player-img').attr('src', currentPlayer.image_url);
+      $('#lose-summary').text('Era ' + currentPlayer.display_name + '.');
+      const lastClub = currentPlayer.clubs[currentPlayer.clubs.length - 1];
+      $('#lose-extra').text('Jugó en ' + lastClub.name + ' (' + lastClub.start_year + ').');
+      showScreen('#lose-screen');
+    }
+
+    function renderHomeScreen() {
+      showScreen('#home-screen');
+    }
+
+    function renderOnboardingScreen() {
+      showScreen('#onboarding-screen');
+    }
+
+    function initGame() {
+      resetGameState();
+      renderGameScreen();
+    }
+
+    $(function() {
+      renderHomeScreen();
+
+      $('#home-play-btn').on('click', function() {
+        renderOnboardingScreen();
+      });
+
+      $('#start-btn').on('click', function() {
+        initGame();
+      });
+
+      $('#guess-btn').on('click', function() {
+        handleGuess();
+      });
+
+      $('#guess-input').on('keypress', function(e) {
+        if (e.which === 13) {
+          handleGuess();
+        }
+      });
+
+      $('#hint-btn').on('click', function() {
+        revealNextHint();
+      });
+
+      $('#play-again-btn').on('click', function() {
+        initGame();
+      });
+
+      $('#retry-btn').on('click', function() {
+        initGame();
+      });
+
+      $('#toggle-career-btn').on('click', function() {
+        $('#full-career').toggleClass('hidden');
+        const isHidden = $('#full-career').hasClass('hidden');
+        $(this).text(isHidden ? 'Ver trayectoria completa' : 'Ocultar trayectoria');
+      });
+    });
+  </script>
+</body>
+</html>
