@@ -9,30 +9,6 @@
 </head>
 <body class="bg-gray-100 min-h-screen flex justify-center">
   <div class="w-full max-w-md px-4 py-6 font-sans">
-    <!-- Home Screen -->
-    <section id="home-screen" class="screen flex flex-col items-center text-center gap-6">
-      <div class="mt-8">
-        <h1 class="text-4xl font-bold text-gray-900 tracking-tight">CLUBION</h1>
-        <p class="text-lg text-gray-600 mt-2">Adiviná el jugador por su trayectoria</p>
-      </div>
-      <button id="home-play-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">JUGAR</button>
-    </section>
-
-    <!-- Onboarding Screen -->
-    <section id="onboarding-screen" class="screen hidden flex flex-col gap-6">
-      <div class="bg-white shadow rounded-xl p-5 mt-4">
-        <h2 class="text-2xl font-bold text-gray-900 mb-3">Cómo jugar</h2>
-        <p class="text-gray-700 text-base">Adiviná el futbolista con pistas de su carrera.</p>
-        <ul class="text-gray-700 text-base list-disc pl-5 mt-3 space-y-1">
-          <li>Tenés 5 vidas.</li>
-          <li>La primera pista es gratis (orden cronológico + años).</li>
-          <li>Cada pista extra y cada error te quitan 1 vida.</li>
-          <li>Con 1 vida, solo podés arriesgar.</li>
-        </ul>
-      </div>
-      <button id="start-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Empezar</button>
-    </section>
-
     <!-- Game Screen -->
     <section id="game-screen" class="screen hidden flex flex-col gap-4">
       <div class="flex items-center justify-between mt-2">
@@ -42,16 +18,20 @@
 
       <div id="hint-warning" class="hidden text-sm text-yellow-700 bg-yellow-100 border border-yellow-200 rounded-lg p-3"></div>
 
-      <div id="clubs-container" class="flex flex-col gap-3"></div>
+      <div id="clubs-container" class="grid grid-cols-2 gap-3"></div>
+
+      <div class="bg-white shadow rounded-xl p-4 flex flex-col gap-2">
+        <h4 class="text-sm font-semibold text-gray-800 uppercase tracking-wide">Pistas</h4>
+        <button id="hint-btn" class="w-full bg-white text-green-700 border border-green-600 rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-50">Pedir pista (-1 vida)</button>
+        <p id="next-hint-label" class="text-center text-sm text-gray-700"></p>
+        <p id="status-text" class="text-center text-sm text-gray-600"></p>
+        <ul id="hint-log" class="text-sm text-gray-700 space-y-1"></ul>
+      </div>
 
       <div class="bg-white shadow rounded-xl p-4 flex flex-col gap-3">
         <label for="guess-input" class="text-gray-700 text-sm">Escribí el nombre del jugador</label>
         <input id="guess-input" type="text" class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="Ej: Lionel Messi">
         <button id="guess-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Arriesgar</button>
-        <button id="hint-btn" class="w-full bg-white text-green-700 border border-green-600 rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-50">Pedir pista (-1 vida)</button>
-        <p id="next-hint-label" class="text-center text-sm text-gray-700"></p>
-        <p id="status-text" class="text-center text-sm text-gray-600"></p>
-        <ul id="hint-log" class="text-sm text-gray-700 space-y-1"></ul>
       </div>
     </section>
 
@@ -80,6 +60,30 @@
         <button id="retry-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Reintentar</button>
       </div>
     </section>
+
+    <!-- Reglas Modal -->
+    <div id="rules-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-10 px-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 flex flex-col gap-4">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="text-2xl font-bold text-gray-900">Cómo jugar</h3>
+            <p class="text-sm text-gray-600">Adiviná el futbolista con pistas de su carrera.</p>
+          </div>
+          <button id="close-rules" class="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
+        </div>
+        <ul class="text-gray-700 text-sm list-disc pl-5 space-y-1">
+          <li>Tenés 5 vidas.</li>
+          <li>La primera pista es gratis (orden cronológico + años).</li>
+          <li>Cada pista extra y cada error te quitan 1 vida.</li>
+          <li>Con 1 vida, solo podés arriesgar.</li>
+        </ul>
+        <label class="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" id="skip-rules" class="rounded border-gray-300">
+          No volver a mostrar las reglas
+        </label>
+        <button id="accept-rules" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Aceptar</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -106,7 +110,7 @@
     };
 
     const hintsConfig = [
-      { id: "order", title: "Orden cronológico de clubes (muestra años)", cost: 0 },
+      { id: "order", title: "Orden cronológico de clubes", cost: 0 },
       { id: "nationality", title: "Nacionalidad del jugador", cost: 1 },
       { id: "national_team", title: "Selección nacional", cost: 1 },
       { id: "title", title: "Título o campeonato ganado", cost: 1 },
@@ -170,32 +174,37 @@
       $('#lives-display').text(hearts + ' (' + gameState.lives + ')');
     }
 
+    function shortCountry(country) {
+      if (!country) return '';
+      return country.slice(0, 3).toUpperCase();
+    }
+
     function renderClubList() {
       const container = $('#clubs-container');
       container.empty();
       gameState.displayClubs.forEach(function(club, index) {
-        const orderBadge = gameState.revealedOrder ? '<span class="text-[11px] text-gray-600 bg-gray-100 rounded-full px-2 py-0.5">#' + (index + 1) + '</span>' : '';
         const yearsText = gameState.revealedYears ? (club.start_year + '–' + club.end_year) : 'Años: ???';
-        const row = $(
-          '<div class="flex items-center justify-between py-2 border-b border-gray-200 last:border-b-0">' +
-            '<div class="flex items-center gap-2">' +
-              orderBadge +
-              '<div>' +
-                '<p class="text-sm font-semibold text-gray-900">' + club.name + '</p>' +
-                '<p class="text-xs text-gray-500">' + yearsText + '</p>' +
+        const tile = $(
+          '<div class="bg-white shadow-sm rounded-lg p-3 h-full flex flex-col gap-1">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2">' +
+                '<p class="text-base font-semibold text-gray-900 leading-tight">' + club.name + '</p>' +
               '</div>' +
+              '<span class="text-sm text-gray-600 px-2 py-0.5 bg-gray-50 rounded-full uppercase">' + shortCountry(club.country) + '</span>' +
             '</div>' +
-            '<span class="text-[11px] text-gray-600 px-2 py-0.5 bg-gray-100 rounded-full">' + club.country + '</span>' +
+            '<p class="text-xs text-gray-500">' + yearsText + '</p>' +
           '</div>'
         );
-        container.append(row);
+        container.append(tile);
       });
     }
 
     function renderHintLog() {
       const list = $('#hint-log');
       list.empty();
-      gameState.hintLog.forEach(function(entry) {
+      // Mostrar la más reciente primero
+      const reversed = gameState.hintLog.slice().reverse();
+      reversed.forEach(function(entry) {
         list.append('<li>• ' + entry + '</li>');
       });
     }
@@ -206,28 +215,33 @@
       const shouldDisable = outOfHints || mustStop;
       $('#hint-btn').prop('disabled', shouldDisable);
       $('#hint-btn').toggleClass('opacity-50 cursor-not-allowed', shouldDisable);
-      if (outOfHints) {
-        $('#status-text').text('No hay más pistas disponibles.');
+      let label = '';
+      if (mustStop) {
+        label = 'Con una vida solo podés arriesgar.';
+      } else if (outOfHints) {
+        label = 'No hay más pistas disponibles.';
+      } else if (hintsConfig[gameState.nextHintIndex]) {
+        const hint = hintsConfig[gameState.nextHintIndex];
+        const costText = hint.cost === 0 ? 'Gratis' : '-1 vida';
+        label = 'Próxima pista: ' + hint.title + ' (' + costText + ')';
       }
+      $('#next-hint-label').text(label);
+      $('#hint-warning').addClass('hidden').text('');
     }
 
     function updateNextHintLabel() {
-      if (gameState.nextHintIndex >= hintsConfig.length) {
-        $('#next-hint-label').text('No quedan más pistas.');
+      const outOfHints = gameState.nextHintIndex >= hintsConfig.length;
+      const nextHint = hintsConfig[gameState.nextHintIndex];
+      const mustStop = gameState.lives <= 1 && nextHint?.cost > 0;
+      if (outOfHints || mustStop || !nextHint) {
         return;
       }
-      const hint = hintsConfig[gameState.nextHintIndex];
-      const costText = hint.cost === 0 ? 'Gratis' : '-1 vida';
-      $('#next-hint-label').text('Próxima pista: ' + hint.title + ' (' + costText + ')');
+      const costText = nextHint.cost === 0 ? 'Gratis' : '-1 vida';
+      $('#next-hint-label').text('Próxima pista: ' + nextHint.title + ' (' + costText + ')');
     }
 
     function applyOneLifeRule() {
-      if (gameState.lives <= 1) {
-        $('#hint-btn').prop('disabled', true).addClass('opacity-50 cursor-not-allowed');
-        $('#hint-warning').removeClass('hidden').text('Con una vida solo podés arriesgar.');
-      } else {
-        $('#hint-warning').addClass('hidden').text('');
-      }
+      $('#hint-warning').addClass('hidden').text('');
     }
 
     function renderGameScreen() {
@@ -285,7 +299,6 @@
       gameState.displayClubs = ordered;
       gameState.revealedOrder = true;
       gameState.revealedYears = true;
-      gameState.hintLog.push('Clubes ordenados cronológicamente y años revelados.');
     }
 
     function applyHint(index, chargeLife) {
@@ -298,7 +311,7 @@
       switch (hint.id) {
         case 'order':
           revealOrderHint();
-          message = 'Orden cronológico aplicado.';
+          message = 'Clubes ordenados cronológicamente y años revelados.';
           break;
         case 'nationality':
           gameState.revealedNationality = true;
@@ -346,6 +359,7 @@
       const nextHint = hintsConfig[gameState.nextHintIndex];
       if (gameState.lives <= 1 && nextHint.cost > 0) {
         applyOneLifeRule();
+        updateHintButton();
         return;
       }
       applyHint(gameState.nextHintIndex, true);
@@ -357,7 +371,7 @@
       applyOneLifeRule();
       updateHintButton();
       updateNextHintLabel();
-      $('#status-text').text('Pista revelada: ' + hintsConfig[gameState.nextHintIndex - 1].title);
+      $('#status-text').text('');
     }
 
     function renderWinScreen() {
@@ -384,28 +398,49 @@
     }
 
     function renderHomeScreen() {
-      showScreen('#home-screen');
+      initGame();
     }
 
-    function renderOnboardingScreen() {
-      showScreen('#onboarding-screen');
+    function setCookie(name, value, days) {
+      const d = new Date();
+      d.setTime(d.getTime() + days * 24 * 60 * 60 * 1000);
+      document.cookie = name + "=" + value + ";expires=" + d.toUTCString() + ";path=/";
+    }
+
+    function getCookie(name) {
+      const pairs = document.cookie ? document.cookie.split(';') : [];
+      for (let i = 0; i < pairs.length; i++) {
+        const pair = pairs[i].trim();
+        if (pair.startsWith(name + '=')) {
+          return pair.substring(name.length + 1);
+        }
+      }
+      return null;
+    }
+
+    function shouldHideRules() {
+      return getCookie('clubion_hide_rules') === '1';
+    }
+
+    function showRulesModal() {
+      $('#rules-modal').removeClass('hidden').addClass('flex');
+      $('#skip-rules').prop('checked', false);
+    }
+
+    function hideRulesModal() {
+      $('#rules-modal').addClass('hidden').removeClass('flex');
     }
 
     function initGame() {
       resetGameState();
       renderGameScreen();
+      if (!shouldHideRules()) {
+        showRulesModal();
+      }
     }
 
     $(function() {
       renderHomeScreen();
-
-      $('#home-play-btn').on('click', function() {
-        renderOnboardingScreen();
-      });
-
-      $('#start-btn').on('click', function() {
-        initGame();
-      });
 
       $('#guess-btn').on('click', function() {
         handleGuess();
@@ -433,6 +468,17 @@
         $('#full-career').toggleClass('hidden');
         const isHidden = $('#full-career').hasClass('hidden');
         $(this).text(isHidden ? 'Ver trayectoria completa' : 'Ocultar trayectoria');
+      });
+
+      $('#accept-rules').on('click', function() {
+        if ($('#skip-rules').is(':checked')) {
+          setCookie('clubion_hide_rules', '1', 30);
+        }
+        hideRulesModal();
+      });
+
+      $('#close-rules').on('click', function() {
+        hideRulesModal();
       });
     });
   </script>
