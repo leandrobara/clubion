@@ -31,7 +31,7 @@
       <div class="bg-white shadow rounded-xl p-4 flex flex-col gap-3">
         <label for="guess-input" class="text-gray-700 text-sm">Escribí el nombre del jugador</label>
         <input id="guess-input" type="text" class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="Ej: Lionel Messi">
-        <button id="guess-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Arriesgar</button>
+        <button id="guess-btn" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Patear al arco</button>
       </div>
     </section>
 
@@ -82,6 +82,24 @@
           No volver a mostrar las reglas
         </label>
         <button id="accept-rules" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Aceptar</button>
+      </div>
+    </div>
+
+    <!-- Modal intento fallido sin vidas -->
+    <div id="penalty-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-20 px-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 flex flex-col gap-4 items-center">
+        <h3 class="text-xl font-bold text-gray-900 text-center">¡Se acabaron las vidas!</h3>
+        <img src="./assets/gif/penalty-missed.gif" alt="Penalty fallado" class="w-full rounded-lg object-cover">
+        <button id="penalty-close" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Continuar</button>
+      </div>
+    </div>
+
+    <!-- Modal acierto -->
+    <div id="goal-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-20 px-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 flex flex-col gap-4 items-center">
+        <h3 class="text-xl font-bold text-gray-900 text-center">¡GOOOL! Acertaste</h3>
+        <img src="./assets/gif/penalty-goal.gif" alt="Gol celebrado" class="w-full rounded-lg object-cover" id="goal-gif">
+        <button id="goal-close" class="w-full bg-green-600 text-white rounded-xl py-3 text-lg font-semibold shadow hover:bg-green-700">Continuar</button>
       </div>
     </div>
   </div>
@@ -170,7 +188,7 @@
     }
 
     function updateLivesDisplay() {
-      const hearts = '💚'.repeat(gameState.lives);
+      const hearts = '⚽'.repeat(gameState.lives);
       $('#lives-display').text(hearts + ' (' + gameState.lives + ')');
     }
 
@@ -276,7 +294,7 @@
 
       if (normalizedGuess === normalizedAnswer) {
         gameState.hasFinished = true;
-        renderWinScreen();
+        showGoalModal();
         return;
       }
 
@@ -284,7 +302,7 @@
       updateLivesDisplay();
       if (gameState.lives <= 0) {
         gameState.hasFinished = true;
-        renderLoseScreen();
+        showPenaltyModal();
         return;
       }
       applyOneLifeRule();
@@ -431,6 +449,22 @@
       $('#rules-modal').addClass('hidden').removeClass('flex');
     }
 
+    function showPenaltyModal() {
+      $('#penalty-modal').removeClass('hidden').addClass('flex');
+    }
+
+    function hidePenaltyModal() {
+      $('#penalty-modal').addClass('hidden').removeClass('flex');
+    }
+
+    function showGoalModal() {
+      $('#goal-modal').removeClass('hidden').addClass('flex');
+    }
+
+    function hideGoalModal() {
+      $('#goal-modal').addClass('hidden').removeClass('flex');
+    }
+
     function initGame() {
       resetGameState();
       renderGameScreen();
@@ -479,6 +513,16 @@
 
       $('#close-rules').on('click', function() {
         hideRulesModal();
+      });
+
+      $('#penalty-close').on('click', function() {
+        hidePenaltyModal();
+        renderLoseScreen();
+      });
+
+      $('#goal-close').on('click', function() {
+        hideGoalModal();
+        renderWinScreen();
       });
     });
   </script>
