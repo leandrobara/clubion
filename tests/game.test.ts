@@ -175,3 +175,43 @@ test("tandas de clubes y costo según la longitud de la trayectoria", () => {
     }
   }
 });
+
+test("lee Año en singular con países compartidos y excluye al entrenador", () => {
+  const header = "<tr><th>Club</th><th>País</th><th>Año</th></tr>";
+  const result = parseCareer(
+    `<p>Fútbol</p>
+    <h3>Como entrenador</h3><table class="wikitable">${header}
+    <tr><td>Otro</td><td>Paraguay</td><td>2012</td></tr></table>
+    <h3>Como jugador</h3><table class="wikitable">${header}
+    <tr><td>Rosario Central</td><td rowspan="2">Argentina</td><td>1994-1995</td></tr>
+    <tr><td>River Plate</td><td>1995-1998</td></tr></table>`,
+    url,
+  );
+  assert.deepEqual(
+    result.clubs.map((c) => c.name),
+    ["Rosario Central", "River Plate"],
+  );
+});
+
+test("agrupa temporadas por etapa, sin países, totales ni estadísticas", () => {
+  const result = parseCareer(
+    `<p>Fútbol</p><h3>Como jugador</h3>
+    <table class="wikitable">
+    <tr><th>Club</th><th>Div</th><th>Temporada</th><th>Liga</th><th>Total</th></tr>
+    <tr><td rowspan="3">Ferro<br>Argentina</td><td rowspan="2">1ª</td><td>1993-94</td><td>20</td><td>20</td></tr>
+    <tr><td>1994-95</td><td>18</td><td>18</td></tr>
+    <tr><td colspan="2">Total club</td><td>38</td><td>38</td></tr>
+    <tr><td>Boca</td><td>1ª</td><td>1996</td><td>1</td><td>1</td></tr>
+    <tr><td>Ferro</td><td>2ª</td><td>2010</td><td>6</td><td>6</td></tr>
+    </table>`,
+    url,
+  );
+  assert.deepEqual(
+    result.clubs.map((c) => [c.name, c.startYear, c.endYear]),
+    [
+      ["Ferro", 1993, 1995],
+      ["Boca", 1996, 1996],
+      ["Ferro", 2010, 2010],
+    ],
+  );
+});

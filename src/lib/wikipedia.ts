@@ -160,13 +160,57 @@ export function parseCareer(html: string, url: string) {
           .children()
           .map((_, c) => clean($(c).text()))
           .get();
-      const fallback =
+      const clubTable =
         !staff &&
         !clubs.length &&
         /^(club|equipo)$/i.test(head[0]) &&
-        /temporada|años|periodo/i.test(head.at(-1) || "") &&
-        head.length <= 4 &&
         !excluded.test(e.find("caption").text());
+      const season = head.findIndex((h) => /^temporada$/i.test(h));
+      const stats = clubTable && season > 0 && season < head.length - 1;
+      const fallback =
+        clubTable &&
+        !stats &&
+        /temporada|años?|per[ií]odo/i.test(head.at(-1) || "") &&
+        head.length <= 4;
+      if (stats) {
+        // Track merged cells only up to the season column.
+        const occupiedUntil: number[] = [];
+        let team = "";
+        let first = "";
+        let last = "";
+        function finishStage() {
+          if (first) add(team, first + "-" + last);
+          first = last = "";
+        }
+        rows.each((i, row) => {
+          let column = 0;
+          $(row)
+            .children("td,th")
+            .each((_, cell) => {
+              while (occupiedUntil[column] > i) column++;
+              if (column > season) return false;
+              const value = clean($(cell).text());
+              const width = Number($(cell).attr("colspan")) || 1;
+              if (column === 0) {
+                finishStage();
+                team = width === 1 ? value.split("|")[0] : "";
+              }
+              if (column === season && team && width === 1) {
+                const years = value.match(
+                  /^(\d{4})(?:\s*[-–—−/]\s*(\d{4}|\d{2}))?$/,
+                );
+                if (years) {
+                  first ||= years[1];
+                  last = years[2] || years[1];
+                }
+              }
+              const until = i + (Number($(cell).attr("rowspan")) || 1);
+              for (let j = 0; j < width && column <= season; j++)
+                occupiedUntil[column++] = until;
+            });
+        });
+        finishStage();
+      }
       rows.slice(1).each((_, r) => {
         const cells = $(r)
           .children()
