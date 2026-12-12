@@ -26,8 +26,13 @@ export default function Rules() {
           error te cuesta una.
         </p>
         <p>
-          Podés elegir cualquier pista desde el inicio. Cada una cuesta una vida,
-          incluso el orden cronológico. La última vida es para responder.
+          Algunos clubes empiezan ocultos. Podés descubrirlos por tandas.
+          Ordenar la trayectoria solo cambia el orden. Al terminar, se ven
+          todos.
+        </p>
+        <p>
+          Podés elegir cualquier pista desde el inicio. Cada una cuesta una
+          vida, incluso el orden cronológico. La última vida es para responder.
         </p>
         <p>
           Si acertás, sumás 100 puntos menos 15 por error y 10 por pista paga.

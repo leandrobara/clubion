@@ -100,7 +100,7 @@ export default function Game() {
         <div className="grid grid-cols-2 gap-2">
           {game.clubs.map((c) => (
             <div key={c.id} className="entry">
-              {c.name}
+              {c.name ?? <span className="opacity-60">? Club oculto</span>}
               {c.loan && " (préstamo)"}
               {c.start !== undefined && (
                 <p>
@@ -126,7 +126,7 @@ export default function Game() {
         ) : (
           <>
             {Object.entries(game.hints).map(([k, v]) =>
-              k === "years" ? null : (
+              k === "years" || k === "clubs" ? null : (
                 <p key={k}>
                   {labels[k]} · {v}
                 </p>
@@ -169,7 +169,11 @@ export default function Game() {
                       disabled={busy}
                       onClick={() => play("hint", k)}
                     >
-                      {labels[k]}
+                      {k === "clubs"
+                        ? game.nextClubs === 1
+                          ? "Mostrar 1 club más"
+                          : `Mostrar ${game.nextClubs} clubes más`
+                        : labels[k]}
                     </button>
                   ))}
                 </div>

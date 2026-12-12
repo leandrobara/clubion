@@ -80,19 +80,20 @@ test("estado inicial seguro y estable", () => {
   assert.doesNotMatch(JSON.stringify(state), /Riquelme|Argentina|wiki|Copa/);
 });
 test("requisitos, costo, años y título persistente", () => {
-  for (const key of view(g,p).available) assert.equal(hint(g,key).remaining_lives,2);
+  for (const key of view(g, p).available)
+    assert.equal(hint(g, key).remaining_lives, 2);
   const ordered = hint(g, "order");
   assert.equal(ordered.remaining_lives, 2);
   assert.deepEqual(
-    view(ordered, p).clubs.map((c) => c.name),
-    p.clubs.map((c) => c.name),
+    view(ordered, p).clubs.map((c) => c.id),
+    p.clubs.map((c) => c.id),
   );
   assert.throws(() => hint(ordered, "order"));
   assert.throws(() => hint(ordered, "facts"));
   const years = hint(ordered, "years");
   assert.equal(view(years, p).clubs[0].start, 1996);
   assert.throws(() => hint(years, "years"));
-  assert.equal(guess(years,"roman").score,80);
+  assert.equal(guess(years, "roman").score, 80);
   const title = hint(g, "titles");
   assert.ok(p.titles.includes(title.revealed_hints.titles));
   assert.equal(
@@ -111,9 +112,9 @@ test("respuestas y bonificaciones", () => {
   assert.equal(guess(guess(paid, "Juan"), "roman").score, 75);
 });
 test("última oportunidad y estados terminales", () => {
-  const a = guess(guess(g,"otro"),"otro");
-  assert.deepEqual(view(a,p).available, []);
-  assert.throws(() => hint(a,"order"));
+  const a = guess(guess(g, "otro"), "otro");
+  assert.deepEqual(view(a, p).available, []);
+  assert.throws(() => hint(a, "order"));
   assert.throws(() => hint(a, "years"));
   assert.equal(guess(a, "roman").score, 95);
   const lost = guess(a, "otro");
@@ -122,4 +123,55 @@ test("última oportunidad y estados terminales", () => {
   assert.equal(view(lost, p).name, p.name);
   assert.throws(() => guess(lost, "roman"));
   assert.throws(() => hint(lost, "years"));
+});
+
+test("clubes ocultos estables, independientes del orden y de los años", () => {
+  const names = (game: Game) =>
+    view(game, p)
+      .clubs.filter((c) => c.name)
+      .map((c) => c.id)
+      .sort();
+  assert.equal(names(g).length, 2);
+  for (const k of ["order", "years"])
+    assert.deepEqual(names(hint(g, k)), names(g));
+  const all = hint(g, "clubs");
+  assert.equal(names(all).length, 4);
+  assert.throws(() => hint(all, "clubs"));
+  assert.equal(names(guess(g, "roman")).length, 4);
+});
+test("tandas de clubes y costo según la longitud de la trayectoria", () => {
+  for (const [n, initial] of [
+    [1, 1],
+    [2, 1],
+    [3, 2],
+    [4, 2],
+    [5, 2],
+    [7, 3],
+    [9, 3],
+    [10, 4],
+  ]) {
+    const clubs = Array.from({ length: n }, (_, i) => ({
+      ...p.clubs[0],
+      id: String(i),
+      name: "Equipo-" + i + "!",
+    }));
+    const player = { ...p, clubs };
+    let game = { ...g, shuffled_club_ids: shuffle(player) };
+    for (let step = 0; step < 3; step++) {
+      const state = view(game, player);
+      const count = Math.min(n, initial * (step + 1));
+      assert.equal(state.clubs.filter((c) => c.name).length, count);
+      assert.equal(state.lives, 3 - step);
+      assert.equal(state.paid, step);
+      for (const c of state.clubs)
+        if (!c.name)
+          assert.ok(!JSON.stringify(state).includes(clubs[Number(c.id)].name));
+      if (count === n) {
+        assert.ok(!state.available.includes("clubs"));
+        break;
+      }
+      assert.equal(state.nextClubs, Math.min(initial, n - count));
+      game = move(game, player, "hint", "clubs");
+    }
+  }
 });

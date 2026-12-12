@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { Invalid, normalize, type Player } from "./model";
 export type Game = {
   id: string;
@@ -34,13 +34,41 @@ function options(p: Player): Record<string, string[]> {
     facts: p.facts,
   };
 }
+function clubProgress(g: Game) {
+  const total = g.shuffled_club_ids.length;
+  const batch = Math.ceil(total / (total <= 4 ? 2 : 3));
+  const visible = Math.min(
+    total,
+    batch * (1 + Number(g.revealed_hints.clubs ?? 0)),
+  );
+  return { visible, next: Math.min(batch, total - visible) };
+}
+
+// Independent from display order, stable across reloads and chronological sorting.
+function visibleIds(g: Game) {
+  const ranked = g.shuffled_club_ids
+    .map((id) => ({
+      id,
+      rank: createHash("sha256")
+        .update(g.id + ":" + id)
+        .digest("hex"),
+    }))
+    .sort((a, b) => a.rank.localeCompare(b.rank));
+  return new Set(ranked.slice(0, clubProgress(g).visible).map((c) => c.id));
+}
 function available(g: Game, p: Player) {
   if (g.status !== "in_progress" || g.remaining_lives <= 1) return [];
-  return Object.entries(options(p))
-    .filter(([key, values]) => values.length && (key === "order"
-      ? !g.chronological_order_revealed
-      : !Object.hasOwn(g.revealed_hints, key)))
+  const keys = Object.entries(options(p))
+    .filter(
+      ([key, values]) =>
+        values.length &&
+        (key === "order"
+          ? !g.chronological_order_revealed
+          : !Object.hasOwn(g.revealed_hints, key)),
+    )
     .map(([key]) => key);
+  if (clubProgress(g).next) keys.unshift("clubs");
+  return keys;
 }
 export function move(input: Game, p: Player, action: string, value: string) {
   const g = structuredClone(input);
@@ -49,9 +77,13 @@ export function move(input: Game, p: Player, action: string, value: string) {
     if (!available(g, p).includes(value))
       throw new Invalid("Pista no disponible.");
     if (value === "order") g.chronological_order_revealed = true;
+    else if (value === "clubs")
+      g.revealed_hints.clubs = String(Number(g.revealed_hints.clubs ?? 0) + 1);
     else {
       const values = options(p)[value];
-      g.revealed_hints[value] = ["nationalities", "nationalTeams"].includes(value)
+      g.revealed_hints[value] = ["nationalities", "nationalTeams"].includes(
+        value,
+      )
         ? values.join(", ")
         : values[randomInt(values.length)];
     }
@@ -94,13 +126,14 @@ export function view(g: Game, p: Player) {
     revealed_hints: hints,
     chronological_order_revealed: ordered,
   } = g;
+  const visible = visibleIds(g);
   const clubs = (
     done || ordered
       ? p.clubs
       : g.shuffled_club_ids.map((key) => p.clubs.find((c) => c.id === key)!)
   ).map((c) => ({
     id: c.id,
-    name: c.name,
+    name: done || visible.has(c.id) ? c.name : null,
     ...(done || hints.years
       ? { start: c.startYear, end: c.endYear, current: c.isCurrent }
       : {}),
@@ -117,6 +150,7 @@ export function view(g: Game, p: Player) {
     hints,
     ordered,
     clubs,
+    nextClubs: done ? 0 : clubProgress(g).next,
     available: available(g, p),
     ...(done ? { name: p.name, url: p.wikipediaUrl } : {}),
   };
