@@ -14,7 +14,8 @@ export default function ProfilePage() {
     [notice, say] = useState(""),
     [ready, show] = useState(false),
     [claim, target] = useState(""),
-    [google, enable] = useState(false);
+    [sending, send] = useState(false),
+    [sent, delivered] = useState(false);
   useEffect(() => {
     const client = auth();
     const url = new URL(location.href);
@@ -35,44 +36,43 @@ export default function ProfilePage() {
             "Partida vinculada. Si ya jugaste, se conserva tu primer intento.",
           );
       } else {
-        const r = await fetch(
-          process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/settings",
-          {
-            headers: {
-              apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-            },
-          },
-        );
-        if (!r.ok) throw Error("No pudimos consultar los métodos de ingreso.");
-        enable((await r.json()).external?.google === true);
         if (url.searchParams.has("code") || location.hash.includes("error"))
-          say("No pudimos iniciar sesión. Volvé a intentar.");
+          say(
+            "El enlace venció o se abrió en otro navegador. Pedí uno nuevo desde acá.",
+          );
       }
     }
     load()
       .catch((e) => say(e.message))
       .finally(() => show(true));
   }, []);
-  async function login(email?: string) {
+  async function login(email: string) {
     const client = auth();
-    if (!client) return;
-    localStorage.setItem("claim", claim);
-    const redirectTo = location.origin + "/perfil";
+    if (!client || sending) return;
+    send(true);
+    say("");
     try {
-      const { error } = email
-        ? await client.signInWithOtp({
-            email,
-            options: { emailRedirectTo: redirectTo },
-          })
-        : await client.signInWithOAuth({
-            provider: "google",
-            options: { redirectTo },
-          });
-      if (error) throw error;
-      if (email)
-        say("Abrí el enlace del correo en este navegador para ingresar.");
+      localStorage.setItem("claim", claim);
+      const { error } = await client.signInWithOtp({
+        email: email.trim(),
+        options: {
+          emailRedirectTo: location.origin + "/perfil",
+          shouldCreateUser: true,
+        },
+      });
+      if (error) {
+        say(
+          error.status === 429
+            ? "Demasiados intentos. Esperá unos minutos antes de pedir otro enlace."
+            : "No pudimos enviar el enlace. Revisá tu correo o seguí jugando como invitado.",
+        );
+        return;
+      }
+      delivered(true);
     } catch {
-      say("No pudimos iniciar el acceso. Intentá más tarde.");
+      say("Revisá tu conexión y volvé a intentar.");
+    } finally {
+      send(false);
     }
   }
   const played = profile?.games.filter((g) => g.status !== "in_progress") ?? [];
@@ -201,29 +201,43 @@ export default function ProfilePage() {
                 : "Guardá tu historial y competí con tus amigos."}{" "}
               Solo se publican tu apodo, avatar y resultado.
             </p>
-            {google && (
-              <button className="primary" onClick={() => login()}>
-                Continuar con Google
-              </button>
+            {sent ? (
+              <div className="entry stack">
+                <strong>Revisá tu correo</strong>
+                <p>
+                  Abrí el enlace en este mismo navegador para ingresar. Si no
+                  aparece, revisá la carpeta de spam.
+                </p>
+                <button className="secondary" onClick={() => delivered(false)}>
+                  Cambiar correo o pedir otro enlace
+                </button>
+              </div>
+            ) : (
+              <>
+                <p>
+                  Te mandamos un enlace para entrar sin contraseña. La primera
+                  vez, al abrirlo activás tu cuenta.
+                </p>
+                <form
+                  className="stack"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    login(String(new FormData(e.currentTarget).get("email")));
+                  }}
+                >
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    placeholder="Tu correo"
+                    aria-label="Tu correo"
+                  />
+                  <button className="primary" disabled={sending}>
+                    {sending ? "Enviando…" : "Recibir enlace de acceso"}
+                  </button>
+                </form>
+              </>
             )}
-            <form
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                login(String(new FormData(e.currentTarget).get("email")));
-              }}
-            >
-              <input
-                name="email"
-                type="email"
-                required
-                placeholder="Tu correo"
-                aria-label="Tu correo"
-              />
-              <button className={google ? "secondary" : "primary"}>
-                Recibir enlace de acceso
-              </button>
-            </form>
           </>
         )}
         {claim && (
