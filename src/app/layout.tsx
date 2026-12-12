@@ -1,3 +1,4 @@
+import { appUrl } from "../lib/origin";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/manrope/latin-500.css";
 import "@fontsource/manrope/latin-800.css";
@@ -5,7 +6,7 @@ import "./style.css";
 import Rules from "../components/Rules";
 import Link from "next/link";
 export const metadata = {
-  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
+  metadataBase: appUrl(),
   title: "¿Podés adivinar este futbolista? | Clubion",
   description:
     "Descubrí quién es el jugador a partir de los clubes en los que jugó. Tenés cinco vidas para lograrlo.",

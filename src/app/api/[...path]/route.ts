@@ -1,3 +1,4 @@
+import { appUrl } from "../../../lib/origin";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { Invalid, validate } from "../../../lib/model";
@@ -45,8 +46,7 @@ async function handle(
       post = req.method === "POST";
     if (!["games", "players", "challenges"].includes(resource))
       return reply({ error: "Ruta inválida." }, 404);
-    const origin = new URL(process.env.APP_URL || "http://localhost:3000")
-      .origin;
+    const origin = appUrl().origin;
     if (
       post &&
       req.headers.has("origin") &&

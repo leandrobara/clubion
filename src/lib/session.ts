@@ -1,6 +1,10 @@
 import { createHmac, randomBytes } from "node:crypto";
 export function digest(input: string) {
-  const secret = process.env.SESSION_SECRET;
+  let secret = process.env.SESSION_SECRET;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret && process.env.VERCEL_ENV === "production" && key && key.length >= 32) {
+    secret = createHmac("sha256", key).update("clubion/session/v1").digest("hex");
+  }
   if (!secret || secret.length < 32) throw Error("SESSION_SECRET");
   return createHmac("sha256", secret).update(input).digest("hex");
 }
