@@ -15,7 +15,9 @@ test("migración, permisos, concurrencia y recuperación por sesión", async (t)
     "create role anon; create role authenticated; create role service_role bypassrls;",
   );
   await db.exec(readFileSync("supabase/migrations/001_clubion.sql", "utf8"));
-  await db.exec(readFileSync("supabase/migrations/002_three_lives.sql", "utf8"));
+  await db.exec(
+    readFileSync("supabase/migrations/002_three_lives.sql", "utf8"),
+  );
   await db.exec("set role anon");
   await assert.rejects(db.query("select * from challenges"));
   await assert.rejects(db.query("select * from games"));
@@ -57,4 +59,32 @@ test("migración, permisos, concurrencia y recuperación por sesión", async (t)
         .rows[0].ok,
       expected,
     );
+});
+test("ranking, privacidad y primer intento", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(
+    "create role anon; create role authenticated; create role service_role bypassrls;",
+  );
+  for (const file of ["001_clubion", "002_three_lives", "003_profiles"])
+    await db.exec(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
+  await db.exec("set role anon");
+  await assert.rejects(db.query("select * from standings"));
+  await assert.rejects(db.query("select * from profiles"));
+  await db.exec(`set role service_role;
+ insert into profiles(owner_hash,nickname) values ('a','Lean'),('b','Nico'),('c','Fede');
+ insert into challenges(wikipedia_url,player_data,creator_hash) values('test','{}','c');
+ insert into games(owner_hash,challenge_id,shuffled_club_ids,eligible,created_at,finished_at,status,score)
+ select k,id,'[]',true,now()-n*interval '1 second',now(),'won',125 from challenges cross join (values ('guest',12),('b',9),('c',2),('other',1)) x(k,n);
+ update games set owner_hash='a' where owner_hash='guest';`);
+  await assert.rejects(
+    db.query("update games set owner_hash='a' where owner_hash='other'"),
+  );
+  await assert.rejects(
+    db.query("update profiles set nickname='lean' where owner_hash='b'"),
+  );
+  assert.deepEqual(
+    (await db.query("select nickname from standings order by place")).rows,
+    [{ nickname: "Nico" }, { nickname: "Lean" }],
+  );
 });

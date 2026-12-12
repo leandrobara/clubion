@@ -1,6 +1,7 @@
 "use client";
+import { headers } from "../../../lib/auth";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import type { State } from "../../../lib/game";
 import { post, Share } from "../../../components/shared";
@@ -13,29 +14,107 @@ const labels: Record<string, string> = {
   nicknames: "Apodo",
   facts: "Dato de color",
 };
-const starts = new Map<string, Promise<State>>();
+type Row = {
+  nickname: string;
+  avatar: string;
+  place: number;
+  score: number;
+  seconds: number;
+  mine: boolean;
+  remaining_lives: number;
+};
+function Board({ id }: { id: string }) {
+  const [rows, set] = useState<Row[]>(),
+    [member, logged] = useState(false),
+    [error, warn] = useState(false);
+  useEffect(() => {
+    async function load() {
+      const h = await headers();
+      logged(!!h.Authorization);
+      const r = await fetch("/api/ranking/" + id, { headers: h });
+      if (!r.ok) throw Error();
+      set(await r.json());
+    }
+    load().catch(() => warn(true));
+  }, [id]);
+  return (
+    <div className="stack">
+      <h2>Ranking</h2>
+      {error
+        ? "Ranking no disponible."
+        : !rows
+          ? "Cargando…"
+          : !rows.length
+            ? "Todavía no hay resultados oficiales."
+            : rows.map((r) => (
+                <div
+                  key={r.place}
+                  className="entry flex flex-wrap justify-between gap-1"
+                >
+                  <span>
+                    {r.place}º {r.avatar} {r.nickname} {r.mine && "· Vos"}
+                  </span>
+                  <strong>
+                    {r.score} pts · {Number(r.seconds).toFixed(2)} s ·{" "}
+                    {r.remaining_lives} ❤️
+                  </strong>
+                </div>
+              ))}
+      {rows &&
+        (!member ? (
+          <a className="secondary" href={"/perfil?claim=" + id}>
+            Ingresá para guardar tu partida
+          </a>
+        ) : (
+          <a href="/perfil">Mi historial</a>
+        ))}
+      <small>
+        Desempata el menor tiempo. El creador juega fuera de competencia.
+      </small>
+    </div>
+  );
+}
+function Timer({ game }: { game: State }) {
+  const [extra, set] = useState(0);
+  useEffect(() => {
+    if (game.status !== "in_progress") return;
+    const start = Date.now();
+    const timer = setInterval(() => set(Date.now() - start), 250);
+    return () => clearInterval(timer);
+  }, [game]);
+  return (
+    <strong className="tabular-nums">
+      ⏱{" "}
+      {(
+        (game.elapsed + (game.status === "in_progress" ? extra : 0)) /
+        1000
+      ).toFixed(1)}{" "}
+      s
+    </strong>
+  );
+}
 export default function Game() {
   const { challengeId } = useParams<{ challengeId: string }>();
+  return <Match key={challengeId} challengeId={challengeId} />;
+}
+function Match({ challengeId }: { challengeId: string }) {
   const [game, set] = useState<State>(),
     [message, warn] = useState(""),
     [busy, wait] = useState(false);
-  useEffect(() => {
-    let active = true;
-    const start =
-      starts.get(challengeId) || post<State>("games", { challengeId });
-    starts.set(challengeId, start);
-    start
-      .then((g) => {
-        if (active) set(g);
-      })
-      .catch((e) => {
-        if (active) warn(e.message);
-      })
-      .finally(() => starts.delete(challengeId));
-    return () => {
-      active = false;
-    };
+  const start = useCallback(async () => {
+    wait(true);
+    try {
+      set(await post<State>("games", { challengeId }));
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      wait(false);
+    }
   }, [challengeId]);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("resume"))
+      void Promise.resolve().then(start);
+  }, [start]);
   async function play(action: string, value: string) {
     if (!game || busy) return;
     wait(true);
@@ -57,14 +136,17 @@ export default function Game() {
   if (!game)
     return (
       <main className="narrow text-center">
-        {message ? (
-          <>
-            <p role="alert">{message}</p>
-            <button onClick={() => location.reload()}>Reintentar</button>
-          </>
-        ) : (
-          "Preparando la cancha…"
-        )}
+        <section className="panel stack">
+          <h2>¿Quién es el futbolista?</h2>
+          <p>
+            Tenés 3 vidas. Cada pista o error cuesta una. El reloj sigue aunque
+            cierres la página.
+          </p>
+          <button className="primary" disabled={busy} onClick={start}>
+            {busy ? "Preparando…" : "Empezar o continuar desafío"}
+          </button>
+          {message && <p role="alert">{message}</p>}
+        </section>
       </main>
     );
   const done = game.status !== "in_progress",
@@ -73,7 +155,10 @@ export default function Game() {
     <main className="narrow">
       <section className="panel stack text-center">
         <div>
-          {Array.from({ length: 5 }, (_, i) => (
+          <div>
+            <Timer key={game.version} game={game} />
+          </div>
+          {Array.from({ length: game.initial }, (_, i) => (
             <span
               key={i}
               className={"text-2xl " + (i >= game.lives ? "opacity-20" : "")}
@@ -112,13 +197,18 @@ export default function Game() {
         </div>
         {done ? (
           <>
+            <Board id={challengeId} />
             <a href={game.url} target="_blank" rel="noopener">
               Ver en Wikipedia ↗
             </a>
             <Share
               url={window.location.origin + window.location.pathname}
               result={
-                "Hice " + game.score + " puntos en Clubion ⚽ ¿Me superás?"
+                "Hice " +
+                game.score +
+                " puntos en " +
+                (game.elapsed / 1000).toFixed(1) +
+                " s en Clubion ⚽ ¿Me superás?"
               }
             />
             <Link href="/">Crear un nuevo desafío</Link>

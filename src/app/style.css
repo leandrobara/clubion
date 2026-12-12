@@ -338,3 +338,7 @@ h2 {
     padding: 8px;
   }
 }
+@media(max-width:440px){
+ nav .small {font-size:0;gap:0}
+ nav .brand{font-size:26px}
+}

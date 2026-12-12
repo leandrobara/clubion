@@ -6,7 +6,7 @@ export default function Rules() {
   return (
     <>
       <button
-        className="secondary small"
+        aria-label="Cómo jugar" className="secondary small"
         onClick={() => ref.current?.showModal()}
       >
         <CircleHelp size={18} />

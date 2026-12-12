@@ -1,9 +1,10 @@
+import { headers } from "../lib/auth";
 import { useState } from "react";
 import { Copy, Share2, MessageCircle } from "lucide-react";
 export async function post<T>(path: string, data: unknown): Promise<T> {
   const r = await fetch("/api/" + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...(await headers()), "Content-Type": "application/json" },
     body: JSON.stringify(data),
   }).catch(() => {
     throw Error("Revisá tu conexión y volvé a intentar.");

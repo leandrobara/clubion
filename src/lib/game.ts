@@ -1,6 +1,8 @@
 import { createHash, randomInt } from "node:crypto";
 import { Invalid, normalize, type Player } from "./model";
 export type Game = {
+  created_at?: string;
+  initial_lives?: number;
   id: string;
   version: number;
   remaining_lives: number;
@@ -150,6 +152,12 @@ export function view(g: Game, p: Player) {
     hints,
     ordered,
     clubs,
+    initial: g.initial_lives ?? 3,
+    elapsed: Math.max(
+      0,
+      (g.finished_at ? Date.parse(g.finished_at) : Date.now()) -
+        (g.created_at ? Date.parse(g.created_at) : Date.now()),
+    ),
     nextClubs: done ? 0 : clubProgress(g).next,
     available: available(g, p),
     ...(done ? { name: p.name, url: p.wikipediaUrl } : {}),

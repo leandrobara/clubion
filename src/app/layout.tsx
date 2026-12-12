@@ -34,7 +34,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </svg>
               Clubion
             </Link>
-            <Rules />
+            <div className="flex items-center gap-3">
+              <Link href="/perfil">Mi perfil</Link>
+              <Rules />
+            </div>
           </nav>
         </header>
         {children}

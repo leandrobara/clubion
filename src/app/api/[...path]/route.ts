@@ -44,7 +44,11 @@ async function handle(
     const { path } = await params;
     const [resource, id, action] = path,
       post = req.method === "POST";
-    if (!["games", "players", "challenges"].includes(resource))
+    if (
+      !["games", "profile", "ranking", "players", "challenges"].includes(
+        resource,
+      )
+    )
       return reply({ error: "Ruta inválida." }, 404);
     const origin = appUrl().origin;
     if (
@@ -62,26 +66,65 @@ async function handle(
     if (
       !(await db.limit(
         digest(ip + ":" + resource),
-        resource === "games" ? 80 : 12,
+        ["games", "profile", "ranking"].includes(resource) ? 80 : 12,
       ))
     )
       return reply({ error: "Demasiadas solicitudes. Esperá un minuto." }, 429);
     if (post && path.join("/") === "players/extract")
       return reply(await extract(z.string().parse(input.url)));
+    const cookie = req.cookies.get("clubion")?.value;
+    const { token, owner: guest } = session(cookie);
+    const bearer = req.headers.get("authorization");
+    const uid = bearer
+      ? await db.identity(bearer.replace(/^Bearer /, ""))
+      : null;
+    if (bearer && !uid)
+      return reply({ error: "Sesión vencida. Volvé a ingresar." }, 401);
+    const owner = uid ? digest("account:" + uid) : guest;
+    if (resource === "profile") {
+      if (!uid) return reply({ error: "Iniciá sesión." }, 401);
+      const profile = await db.profile(
+        owner,
+        post && input.nickname !== undefined
+          ? z
+              .object({
+                nickname: z
+                  .string()
+                  .trim()
+                  .regex(/^[a-zA-Z0-9_áéíóúñÁÉÍÓÚÑ]{3,20}$/),
+                avatar: z.enum(["⚽", "🧤", "🏆", "🔥", "🦁", "⭐"]),
+              })
+              .parse(input)
+          : undefined,
+      );
+      if (post && input.claim && cookie)
+        await db.claim(owner, guest, uuid.parse(input.claim));
+      return reply({ ...profile, games: await db.history(owner) });
+    }
+    if (resource === "ranking" && !post)
+      return reply(await db.ranking(uuid.parse(id), owner));
     if (resource === "challenges") {
       if (post && path.length === 1) {
-        const key = await db.create(validate(input));
-        return reply({ id: key, url: origin + "/jugar/" + key }, 201);
+        const key = await db.create(validate(input), owner);
+        const r = reply({ id: key, url: origin + "/jugar/" + key }, 201);
+        if (!cookie)
+          r.cookies.set("clubion", token, {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            maxAge: 31536000,
+            path: "/",
+          });
+        return r;
       }
       if (!post && path.length === 2 && (await db.exists(uuid.parse(id))))
         return reply({ id });
     }
     if (resource === "games") {
-      const cookie = req.cookies.get("clubion")?.value;
-      const { token, owner } = session(cookie);
       if (post && path.length === 1) {
+        if (uid) await db.profile(owner);
         const response = reply(
-          await db.start(owner, uuid.parse(input.challengeId)),
+          await db.start(owner, uuid.parse(input.challengeId), guest),
         );
         response.cookies.set("clubion", token, {
           httpOnly: true,
@@ -92,7 +135,7 @@ async function handle(
         });
         return response;
       }
-      if (!cookie) return reply({ error: "Falta la sesión." }, 401);
+      if (!cookie && !uid) return reply({ error: "Falta la sesión." }, 401);
       if (!post && path.length === 2)
         return reply(await db.play(owner, uuid.parse(id)));
       if (post && path.length === 3 && ["hint", "guess"].includes(action))
