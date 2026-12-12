@@ -9,7 +9,7 @@ export const metadata = {
   metadataBase: appUrl(),
   title: "¿Podés adivinar este futbolista? | Clubion",
   description:
-    "Descubrí quién es el jugador a partir de los clubes en los que jugó. Tenés cinco vidas para lograrlo.",
+    "Descubrí quién es el jugador a partir de los clubes en los que jugó. Tenés tres vidas para lograrlo.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

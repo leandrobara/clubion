@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import type { State } from "../../../lib/game";
 import { post, Share } from "../../../components/shared";
 const labels: Record<string, string> = {
+  order: "Orden cronológico",
   years: "Años de permanencia",
   nationalities: "Nacionalidad",
   nationalTeams: "Selección nacional",
@@ -156,17 +157,7 @@ export default function Game() {
               </button>
             </form>
             {message && <p role="alert">{message}</p>}
-            {!game.ordered ? (
-              <button
-                disabled={busy}
-                className="secondary"
-                onClick={() => play("hint", "order")}
-              >
-                Ordenar clubes — Gratis
-              </button>
-            ) : (
-              <p>Clubes en orden cronológico</p>
-            )}
+            {game.ordered && <p>Clubes en orden cronológico</p>}
             {game.available.length > 0 && game.lives > 1 && (
               <>
                 <p>Pistas · 1 vida por pista</p>
@@ -175,7 +166,7 @@ export default function Game() {
                     <button
                       key={k}
                       className="secondary"
-                      disabled={busy || !game.ordered}
+                      disabled={busy}
                       onClick={() => play("hint", k)}
                     >
                       {labels[k]}

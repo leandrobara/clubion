@@ -15,6 +15,7 @@ test("migración, permisos, concurrencia y recuperación por sesión", async (t)
     "create role anon; create role authenticated; create role service_role bypassrls;",
   );
   await db.exec(readFileSync("supabase/migrations/001_clubion.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/002_three_lives.sql", "utf8"));
   await db.exec("set role anon");
   await assert.rejects(db.query("select * from challenges"));
   await assert.rejects(db.query("select * from games"));
@@ -47,7 +48,7 @@ test("migración, permisos, concurrencia y recuperación por sesión", async (t)
   const results = await Promise.all([move(), move()]);
   assert.equal(results.flatMap((r) => r.rows).length, 1);
   assert.deepEqual((await load(session(a.token).owner)).rows, [
-    { remaining_lives: 4, shuffled_club_ids: [1, 2] },
+    { remaining_lives: 2, shuffled_club_ids: [1, 2] },
   ]);
   await assert.rejects(db.query("update games set remaining_lives=-1"));
   for (const expected of [true, false])

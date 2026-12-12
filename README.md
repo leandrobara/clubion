@@ -7,7 +7,7 @@ Juego anónimo de trayectorias de fútbol. El creador pega un artículo, revisa 
 Usá Node.js 22.21 o posterior de la rama 22 y npm. No hace falta Docker.
 
 1. Creá un proyecto en Supabase y elegí una región cercana a la función de Vercel.
-2. Abrí SQL Editor en ese proyecto y ejecutá una vez el contenido completo de [001_clubion.sql](supabase/migrations/001_clubion.sql). Crea las tablas, permisos, RLS y la función de límites en el esquema público predeterminado. Verificá que la Data API esté habilitada. Si usás otro proyecto para pruebas, aplicá allí también la migración.
+2. Abrí SQL Editor en ese proyecto y ejecutá una vez el contenido completo de [001_clubion.sql](supabase/migrations/001_clubion.sql) y luego [002_three_lives.sql](supabase/migrations/002_three_lives.sql). Crea las tablas, permisos, RLS y la función de límites en el esquema público predeterminado. Verificá que la Data API esté habilitada. Si usás otro proyecto para pruebas, aplicá allí también la migración.
 3. En el directorio del proyecto ejecutá los comandos siguientes.
 
 ```sh
@@ -39,7 +39,7 @@ npm start
 
 Las pruebas de Node usan fixtures reducidas HTML y JSON, respuestas de red controladas y PostgreSQL embebido con PGlite. Se simulan los roles de Supabase en una base efímera. Las pruebas SQL verifican restricciones, aislamiento, unicidad y actualizaciones por versión. No ejercitan la red de Supabase ni sustituyen una prueba contra PostgREST real.
 
-Para verificar la configuración integrada, pegá https://es.wikipedia.org/wiki/Gabriel_Batistuta y revisá las siete etapas y la cesión al Inter. Agregá Batistuta como respuesta si querés aceptar el apellido. Creá el desafío, copiá el enlace y abrilo en dos perfiles distintos. Ordená los clubes, pedí años y recargá. Comprobá que el segundo perfil tenga cinco vidas. Terminá ambas partidas y verificá el resultado después de recargar y la vista compartida sin respuesta. En producción usá HTTPS para las cookies seguras y el portapapeles.
+Para verificar la configuración integrada, pegá https://es.wikipedia.org/wiki/Gabriel_Batistuta y revisá las siete etapas y la cesión al Inter. Agregá Batistuta como respuesta si querés aceptar el apellido. Creá el desafío, copiá el enlace y abrilo en dos perfiles distintos. Ordená los clubes, pedí años y recargá. Comprobá que el segundo perfil tenga tres vidas. Terminá ambas partidas y verificá el resultado después de recargar y la vista compartida sin respuesta. En producción usá HTTPS para las cookies seguras y el portapapeles.
 
 ## Vercel
 
@@ -52,7 +52,7 @@ Para verificar la configuración integrada, pegá https://es.wikipedia.org/wiki/
 
 - src/app contiene las vistas y un Route Handler común en api/[...path]. POST /api/players/extract recibe url. POST /api/challenges recibe el jugador revisado. GET /api/challenges/{id} solo confirma el identificador. POST /api/games recibe challengeId. GET /api/games/{id} entrega el estado de la sesión. POST /api/games/{id}/hint y /guess reciben value y version. Se requiere application/json para escrituras.
 - src/lib/model.ts valida y regenera UUID de etapas al guardar. El orden manual del creador prevalece para préstamos y años coincidentes. Los años faltantes se muestran con interrogación. Para marcar una etapa vigente se usa la casilla Actual y fin vacío.
-- src/lib/game.ts centraliza las reglas y proyecta el estado público. Solo cuentan el nombre, el nombre completo y los alias explícitos. Se ignoran puntuación, espacios, acentos y mayúsculas. Los apodos son pistas. Si un alias revela la respuesta en una pista, quitá uno de los dos. El orden gratis se permite incluso con una vida porque no la consume. Cada pista paga cuesta una vida y diez puntos. Un error cuesta una vida y quince puntos. Al ganar se parte de cien y se suman veinticinco si no hubo pistas pagas.
+- src/lib/game.ts centraliza las reglas y proyecta el estado público. Solo cuentan el nombre, el nombre completo y los alias explícitos. Se ignoran puntuación, espacios, acentos y mayúsculas. Los apodos son pistas. Si un alias revela la respuesta en una pista, quitá uno de los dos. Las pistas se eligen en cualquier orden hasta que queda una vida. Cada pista, incluido el orden cronológico, cuesta una vida y diez puntos. Un error cuesta una vida y quince puntos. Al ganar se parte de cien y se suman veinticinco si no hubo pistas pagas.
 - src/lib/session.ts y store.ts usan una cookie aleatoria HttpOnly, SameSite Lax, Secure en producción, con duración renovable de un año. Se guarda su HMAC. El mismo perfil comparte sesión entre pestañas. Borrar cookies permite otra partida. No hay recuperación entre dispositivos. El desafío es inmutable para la aplicación. Una clave única protege el inicio y una actualización condicional por versión y propietario admite una sola jugada por versión. Un reintento obsoleto recupera el estado vigente.
 - El cuerpo se limita a 64 KB. PostgreSQL limita por IP y recurso a 12 solicitudes por minuto o 80 para partidas. Fuera de Vercel, sin encabezados de IP confiables, las solicitudes locales comparten cuota. No se exponen tablas a clientes anónimos ni autenticados. Los metadatos son genéricos.
 

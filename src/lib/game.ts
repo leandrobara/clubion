@@ -23,6 +23,7 @@ export function shuffle(p: Player) {
 }
 function options(p: Player): Record<string, string[]> {
   return {
+    order: ["Orden cronológico"],
     years: p.clubs.some((c) => c.startYear || c.endYear || c.isCurrent)
       ? ["Años de permanencia"]
       : [],
@@ -33,31 +34,29 @@ function options(p: Player): Record<string, string[]> {
     facts: p.facts,
   };
 }
+function available(g: Game, p: Player) {
+  if (g.status !== "in_progress" || g.remaining_lives <= 1) return [];
+  return Object.entries(options(p))
+    .filter(([key, values]) => values.length && (key === "order"
+      ? !g.chronological_order_revealed
+      : !Object.hasOwn(g.revealed_hints, key)))
+    .map(([key]) => key);
+}
 export function move(input: Game, p: Player, action: string, value: string) {
   const g = structuredClone(input);
   if (g.status !== "in_progress") throw new Invalid("La partida terminó.");
   if (action === "hint") {
-    if (value === "order" && !g.chronological_order_revealed)
-      g.chronological_order_revealed = true;
+    if (!available(g, p).includes(value))
+      throw new Invalid("Pista no disponible.");
+    if (value === "order") g.chronological_order_revealed = true;
     else {
-      const hints = options(p);
-      if (
-        !g.chronological_order_revealed ||
-        g.remaining_lives <= 1 ||
-        !Object.hasOwn(hints, value) ||
-        !hints[value].length ||
-        Object.hasOwn(g.revealed_hints, value)
-      )
-        throw new Invalid("Pista no disponible.");
-      const values = hints[value];
-      g.revealed_hints[value] = ["nationalities", "nationalTeams"].includes(
-        value,
-      )
+      const values = options(p)[value];
+      g.revealed_hints[value] = ["nationalities", "nationalTeams"].includes(value)
         ? values.join(", ")
         : values[randomInt(values.length)];
-      g.paid_hints_count++;
-      g.remaining_lives--;
     }
+    g.paid_hints_count++;
+    g.remaining_lives--;
   } else if (action === "guess") {
     const key = normalize(value);
     if (!key) throw new Invalid("Escribí una respuesta.");
@@ -118,11 +117,7 @@ export function view(g: Game, p: Player) {
     hints,
     ordered,
     clubs,
-    available: done
-      ? []
-      : Object.entries(options(p))
-          .filter(([k, v]) => v.length && !hints[k])
-          .map(([k]) => k),
+    available: available(g, p),
     ...(done ? { name: p.name, url: p.wikipediaUrl } : {}),
   };
 }

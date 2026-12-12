@@ -17,7 +17,7 @@ const g: Game = {
   status: "in_progress",
   wrong_attempts: 0,
   paid_hints_count: 0,
-  remaining_lives: 5,
+  remaining_lives: 3,
   score: null,
   finished_at: null,
   chronological_order_revealed: false,
@@ -80,9 +80,9 @@ test("estado inicial seguro y estable", () => {
   assert.doesNotMatch(JSON.stringify(state), /Riquelme|Argentina|wiki|Copa/);
 });
 test("requisitos, costo, años y título persistente", () => {
-  assert.throws(() => hint(g, "years"));
+  for (const key of view(g,p).available) assert.equal(hint(g,key).remaining_lives,2);
   const ordered = hint(g, "order");
-  assert.equal(ordered.remaining_lives, 5);
+  assert.equal(ordered.remaining_lives, 2);
   assert.deepEqual(
     view(ordered, p).clubs.map((c) => c.name),
     p.clubs.map((c) => c.name),
@@ -92,28 +92,30 @@ test("requisitos, costo, años y título persistente", () => {
   const years = hint(ordered, "years");
   assert.equal(view(years, p).clubs[0].start, 1996);
   assert.throws(() => hint(years, "years"));
-  const title = hint(years, "titles");
+  assert.equal(guess(years,"roman").score,80);
+  const title = hint(g, "titles");
   assert.ok(p.titles.includes(title.revealed_hints.titles));
   assert.equal(
     view(title, p).hints.titles,
     view(guess(title, "otro"), p).hints.titles,
   );
-  assert.equal(guess(title, "román").score, 80);
+  assert.equal(guess(title, "román").score, 90);
 });
 test("respuestas y bonificaciones", () => {
   assert.throws(() => guess(g, " ... "));
-  assert.equal(guess(hint(g, "order"), "  JUAN-romAn   Riquelme!").score, 125);
+  assert.equal(guess(g, "  JUAN-romAn   Riquelme!").score, 125);
   const miss = guess(g, "Juan");
   assert.equal(guess(miss, "roman").score, 110);
-  const paid = hint(hint(g, "order"), "nationalities");
+  const paid = hint(g, "nationalities");
   assert.equal(guess(paid, "roman").score, 90);
   assert.equal(guess(guess(paid, "Juan"), "roman").score, 75);
 });
 test("última oportunidad y estados terminales", () => {
-  let a = hint(g, "order");
-  for (let i = 0; i < 4; i++) a = guess(a, "otro");
+  const a = guess(guess(g,"otro"),"otro");
+  assert.deepEqual(view(a,p).available, []);
+  assert.throws(() => hint(a,"order"));
   assert.throws(() => hint(a, "years"));
-  assert.equal(guess(a, "roman").score, 65);
+  assert.equal(guess(a, "roman").score, 95);
   const lost = guess(a, "otro");
   assert.equal(lost.status, "lost");
   assert.equal(lost.score, 0);
