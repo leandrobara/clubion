@@ -6,7 +6,8 @@ export default function Rules() {
   return (
     <>
       <button
-        aria-label="Cómo jugar" className="secondary small"
+        aria-label="Cómo jugar"
+        className="secondary small"
         onClick={() => ref.current?.showModal()}
       >
         <CircleHelp size={18} />
@@ -22,7 +23,7 @@ export default function Rules() {
         </button>
         <h2>Cómo jugar</h2>
         <p>
-          Adiviná al futbolista por sus clubes. Arrancás con tres vidas. Cada
+          Adiviná al futbolista por sus clubes. Arrancás con cuatro vidas. Cada
           error te cuesta una.
         </p>
         <p>
@@ -31,8 +32,8 @@ export default function Rules() {
           todos.
         </p>
         <p>
-          Podés elegir cualquier pista desde el inicio. Cada una cuesta una
-          vida, incluso el orden cronológico. La última vida es para responder.
+          Podés pedir hasta tres pistas. Cada una cuesta una vida, incluso el
+          orden cronológico. La última vida es para responder.
         </p>
         <p>
           Si acertás, sumás 100 puntos menos 15 por error y 10 por pista paga.

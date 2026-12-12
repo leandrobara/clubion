@@ -7,7 +7,7 @@ Juego anónimo de trayectorias de fútbol. El creador pega un artículo, revisa 
 Usá Node.js 22.21 o posterior de la rama 22 y npm. No hace falta Docker.
 
 1. Creá un proyecto en Supabase y elegí una región cercana a la función de Vercel.
-2. Abrí SQL Editor en ese proyecto y ejecutá una vez el contenido completo de [001_clubion.sql](supabase/migrations/001_clubion.sql) y luego [002_three_lives.sql](supabase/migrations/002_three_lives.sql). Crea las tablas, permisos, RLS y la función de límites en el esquema público predeterminado. Verificá que la Data API esté habilitada. Si usás otro proyecto para pruebas, aplicá allí también la migración.
+2. Abrí SQL Editor en ese proyecto y ejecutá una vez el contenido completo de [001_clubion.sql](supabase/migrations/001_clubion.sql), [002_three_lives.sql](supabase/migrations/002_three_lives.sql), [003_profiles.sql](supabase/migrations/003_profiles.sql) y [004_four_lives.sql](supabase/migrations/004_four_lives.sql). Crea las tablas, permisos, RLS y la función de límites en el esquema público predeterminado. Verificá que la Data API esté habilitada. Si usás otro proyecto para pruebas, aplicá allí también la migración.
 3. En el directorio del proyecto ejecutá los comandos siguientes.
 
 ```sh
@@ -39,7 +39,7 @@ npm start
 
 Las pruebas de Node usan fixtures reducidas HTML y JSON, respuestas de red controladas y PostgreSQL embebido con PGlite. Se simulan los roles de Supabase en una base efímera. Las pruebas SQL verifican restricciones, aislamiento, unicidad y actualizaciones por versión. No ejercitan la red de Supabase ni sustituyen una prueba contra PostgREST real.
 
-Para verificar la configuración integrada, pegá https://es.wikipedia.org/wiki/Gabriel_Batistuta y revisá las siete etapas y la cesión al Inter. Agregá Batistuta como respuesta si querés aceptar el apellido. Creá el desafío, copiá el enlace y abrilo en dos perfiles distintos. Ordená los clubes, pedí años y recargá. Comprobá que el segundo perfil tenga tres vidas. Terminá ambas partidas y verificá el resultado después de recargar y la vista compartida sin respuesta. En producción usá HTTPS para las cookies seguras y el portapapeles.
+Para verificar la configuración integrada, pegá https://es.wikipedia.org/wiki/Gabriel_Batistuta y revisá las siete etapas y la cesión al Inter. Agregá Batistuta como respuesta si querés aceptar el apellido. Creá el desafío, copiá el enlace y abrilo en dos perfiles distintos. Ordená los clubes, pedí años y recargá. Comprobá que el segundo perfil tenga cuatro vidas. Terminá ambas partidas y verificá el resultado después de recargar y la vista compartida sin respuesta. En producción usá HTTPS para las cookies seguras y el portapapeles.
 
 ## Vercel
 

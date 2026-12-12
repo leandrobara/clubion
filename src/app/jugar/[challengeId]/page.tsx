@@ -139,7 +139,8 @@ function Match({ challengeId }: { challengeId: string }) {
         <section className="panel stack">
           <h2>¿Quién es el futbolista?</h2>
           <p>
-            Tenés 3 vidas. Cada pista o error cuesta una. El reloj sigue aunque
+            Arrancás con 4 vidas. Podés pedir hasta 3 pistas. Cada pista o error
+            cuesta una vida. La última es para arriesgar. El reloj sigue aunque
             cierres la página.
           </p>
           <button className="primary" disabled={busy} onClick={start}>

@@ -17,7 +17,7 @@ const g: Game = {
   status: "in_progress",
   wrong_attempts: 0,
   paid_hints_count: 0,
-  remaining_lives: 3,
+  remaining_lives: 4,
   score: null,
   finished_at: null,
   chronological_order_revealed: false,
@@ -81,9 +81,9 @@ test("estado inicial seguro y estable", () => {
 });
 test("requisitos, costo, años y título persistente", () => {
   for (const key of view(g, p).available)
-    assert.equal(hint(g, key).remaining_lives, 2);
+    assert.equal(hint(g, key).remaining_lives, 3);
   const ordered = hint(g, "order");
-  assert.equal(ordered.remaining_lives, 2);
+  assert.equal(ordered.remaining_lives, 3);
   assert.deepEqual(
     view(ordered, p).clubs.map((c) => c.id),
     p.clubs.map((c) => c.id),
@@ -111,12 +111,21 @@ test("respuestas y bonificaciones", () => {
   assert.equal(guess(paid, "roman").score, 90);
   assert.equal(guess(guess(paid, "Juan"), "roman").score, 75);
 });
+test("tres pistas y una última vida solo para arriesgar", () => {
+  assert.equal(view(g, p).initial, 4);
+  const last = hint(hint(hint(g, "order"), "years"), "titles");
+  assert.equal(last.remaining_lives, 1);
+  assert.deepEqual(view(last, p).available, []);
+  assert.throws(() => hint(last, "nationalities"));
+  assert.equal(guess(last, "roman").score, 70);
+  assert.equal(guess(last, "otro").status, "lost");
+});
 test("última oportunidad y estados terminales", () => {
-  const a = guess(guess(g, "otro"), "otro");
+  const a = guess(guess(guess(g, "otro"), "otro"), "otro");
   assert.deepEqual(view(a, p).available, []);
   assert.throws(() => hint(a, "order"));
   assert.throws(() => hint(a, "years"));
-  assert.equal(guess(a, "roman").score, 95);
+  assert.equal(guess(a, "roman").score, 80);
   const lost = guess(a, "otro");
   assert.equal(lost.status, "lost");
   assert.equal(lost.score, 0);
@@ -161,7 +170,7 @@ test("tandas de clubes y costo según la longitud de la trayectoria", () => {
       const state = view(game, player);
       const count = Math.min(n, initial * (step + 1));
       assert.equal(state.clubs.filter((c) => c.name).length, count);
-      assert.equal(state.lives, 3 - step);
+      assert.equal(state.lives, 4 - step);
       assert.equal(state.paid, step);
       for (const c of state.clubs)
         if (!c.name)

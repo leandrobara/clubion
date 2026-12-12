@@ -25,7 +25,7 @@ const steps = [
   {
     icon: Trophy,
     title: "Que adivinen quién es",
-    text: "Tienen tres vidas y los clubes como pistas.",
+    text: "Tienen cuatro vidas y los clubes como pistas.",
   },
 ];
 export default function Home() {

@@ -152,7 +152,7 @@ export function view(g: Game, p: Player) {
     hints,
     ordered,
     clubs,
-    initial: g.initial_lives ?? 3,
+    initial: g.initial_lives ?? 4,
     elapsed: Math.max(
       0,
       (g.finished_at ? Date.parse(g.finished_at) : Date.now()) -

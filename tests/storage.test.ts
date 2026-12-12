@@ -18,6 +18,8 @@ test("migración, permisos, concurrencia y recuperación por sesión", async (t)
   await db.exec(
     readFileSync("supabase/migrations/002_three_lives.sql", "utf8"),
   );
+  await db.exec(readFileSync("supabase/migrations/003_profiles.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/004_four_lives.sql", "utf8"));
   await db.exec("set role anon");
   await assert.rejects(db.query("select * from challenges"));
   await assert.rejects(db.query("select * from games"));
@@ -50,7 +52,7 @@ test("migración, permisos, concurrencia y recuperación por sesión", async (t)
   const results = await Promise.all([move(), move()]);
   assert.equal(results.flatMap((r) => r.rows).length, 1);
   assert.deepEqual((await load(session(a.token).owner)).rows, [
-    { remaining_lives: 2, shuffled_club_ids: [1, 2] },
+    { remaining_lives: 3, shuffled_club_ids: [1, 2] },
   ]);
   await assert.rejects(db.query("update games set remaining_lives=-1"));
   for (const expected of [true, false])
@@ -66,7 +68,12 @@ test("ranking, privacidad y primer intento", async (t) => {
   await db.exec(
     "create role anon; create role authenticated; create role service_role bypassrls;",
   );
-  for (const file of ["001_clubion", "002_three_lives", "003_profiles"])
+  for (const file of [
+    "001_clubion",
+    "002_three_lives",
+    "003_profiles",
+    "004_four_lives",
+  ])
     await db.exec(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
   await db.exec("set role anon");
   await assert.rejects(db.query("select * from standings"));
@@ -76,6 +83,7 @@ test("ranking, privacidad y primer intento", async (t) => {
  insert into challenges(wikipedia_url,player_data,creator_hash) values('test','{}','c');
  insert into games(owner_hash,challenge_id,shuffled_club_ids,eligible,created_at,finished_at,status,score)
  select k,id,'[]',true,now()-n*interval '1 second',now(),'won',125 from challenges cross join (values ('guest',12),('b',9),('c',2),('other',1)) x(k,n);
+ update games set initial_lives=3, remaining_lives=3 where owner_hash='b';
  update games set owner_hash='a' where owner_hash='guest';`);
   await assert.rejects(
     db.query("update games set owner_hash='a' where owner_hash='other'"),
